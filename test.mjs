@@ -110,6 +110,7 @@ test("unclear, neutral, offline, capped and unavailable results leave manual con
   for (const options of [
     { run: () => ({ outputText: "unknown" }) },
     { run: () => ({ outputText: "bug", neutralFallback: true }) },
+    { run: () => Promise.reject({ code: "label_mismatch" }) },
     { offline: true },
     ...[429, 503].map(status => ({ run: () => Promise.reject({ status }) }))
   ]) {
@@ -141,6 +142,18 @@ test("later manual selections and edits win over replies, repeated clicks do not
     assert.equal(p.calls.length, 1);
     assert.equal(p.suggest.disabled, false);
   }
+});
+
+test("the unclear sample and symbol-only input ask for detail without using a call", async () => {
+  const p = page();
+  p.samples[3].onclick();
+  await p.click();
+  assert.match(p.status.textContent, /Add a detail/);
+  p.note.value = "???";
+  p.note.oninput();
+  await p.click();
+  assert.deepEqual(p.selected(), []);
+  assert.equal(p.loads.length, 0);
 });
 
 test("clearing a note clears its tag and prevents empty requests", async () => {
